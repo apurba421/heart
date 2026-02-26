@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>3D Pink Love</title>
+
+<style>
+body{
+    margin:0;
+    background:black;
+    overflow:hidden;
+}
+canvas{
+    display:block;
+}
+</style>
+
+</head>
+
+<body>
+
+<canvas id="c"></canvas>
+
+<script>
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+/* -------- Variables -------- */
+
+let particles=[];
+let heartPoints=[];
+let angle=0;
+let heartComplete=false;
+
+let textY=canvas.height/2 + 150;
+let textOpacity=0;
+
+/* -------- Heart Source (Center Fix) -------- */
+
+const sourceX = canvas.width/2;
+const sourceY = canvas.height/2 + 250;
+
+/* -------- Heart Shape -------- */
+
+function heartShape(t, scale=15){
+    const x = 16*Math.pow(Math.sin(t),3);
+    const y = 13*Math.cos(t)
+            -5*Math.cos(2*t)
+            -2*Math.cos(3*t)
+            -Math.cos(4*t);
+
+    return {x:x*scale , y:-y*scale};
+}
+
+/* -------- 3D Heart Points -------- */
+
+for(let t=0;t<Math.PI*2;t+=0.02){
+    for(let z=-8;z<=8;z+=2){
+        let p = heartShape(t);
+
+        heartPoints.push({
+            x:p.x,
+            y:p.y-40, // heart একটু নিচে
+            z:z*6
+        });
+    }
+}
+
+/* -------- Particle Class -------- */
+
+class Particle{
+    constructor(){
+        this.reset();
+    }
+
+    reset(){
+
+        let r=80;
+        let a=Math.random()*Math.PI*2;
+
+        this.x = sourceX + Math.cos(a)*r;
+        this.y = sourceY + Math.sin(a)*r;
+        this.z = Math.random()*40-20;
+
+        this.target = heartPoints[
+            Math.floor(Math.random()*heartPoints.length)
+        ];
+
+        this.speed = Math.random()*0.04+0.025;
+
+        this.arrived=false;
+    }
+
+    update(){
+
+        this.x += (this.target.x-this.x)*this.speed;
+        this.y += (this.target.y-this.y)*this.speed;
+        this.z += (this.target.z-this.z)*this.speed;
+
+        if(Math.abs(this.x-this.target.x)<2 &&
+           Math.abs(this.y-this.target.y)<2){
+            this.arrived=true;
+        }
+    }
+
+    draw(){
+
+        let cosY=Math.cos(angle);
+        let sinY=Math.sin(angle);
+
+        let dx=this.x*cosY-this.z*sinY;
+        let dz=this.x*sinY+this.z*cosY;
+
+        let scale=700/(700+dz);
+
+        let px=canvas.width/2+dx*scale;
+        let py=canvas.height/2+this.y*scale;
+
+        ctx.beginPath();
+        ctx.arc(px,py,2.5*scale,0,Math.PI*2);
+
+        ctx.fillStyle="#ff1493";
+        ctx.shadowBlur=25;
+        ctx.shadowColor="#ff69b4";
+        ctx.fill();
+    }
+}
+
+/* -------- Particle Count -------- */
+
+for(let i=0;i<2200;i++){
+    particles.push(new Particle());
+}
+
+/* -------- Base Glow -------- */
+
+function drawBase(){
+
+    ctx.beginPath();
+    ctx.ellipse(sourceX,sourceY,140,35,0,0,Math.PI*2);
+
+    ctx.fillStyle="rgba(255,20,147,0.35)";
+    ctx.shadowBlur=60;
+    ctx.shadowColor="#ff1493";
+    ctx.fill();
+}
+
+/* -------- Text Animation -------- */
+
+function drawText(){
+
+    if(heartComplete){
+
+        if(textY > canvas.height/2 + 20){
+            textY -= 4;
+            textOpacity += 0.035;
+        }
+
+        ctx.save();
+        ctx.translate(canvas.width/2, textY);
+        ctx.globalAlpha = textOpacity;
+
+        ctx.fillStyle="#ff69b4";
+        ctx.font="bold 60px Arial";
+        ctx.textAlign="center";
+        ctx.shadowBlur=35;
+        ctx.shadowColor="#ff1493";
+
+        ctx.fillText("I Love You ❤️",0,0);
+
+        ctx.restore();
+    }
+}
+
+
+/* -------- Animation Loop -------- */
+
+function animate(){
+
+    ctx.fillStyle="rgba(0,0,0,0.18)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    angle+=0.013;
+
+    drawBase();
+
+    let arrivedCount=0;
+
+    particles.forEach(p=>{
+        p.update();
+        p.draw();
+
+        if(p.arrived) arrivedCount++;
+    });
+
+    if(arrivedCount > particles.length*0.88){
+        heartComplete=true;
+    }
+
+    drawText();
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+
+</script>
+
+</body>
+</html>
